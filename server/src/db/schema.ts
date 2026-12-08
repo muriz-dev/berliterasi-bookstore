@@ -1,96 +1,69 @@
 import { sql } from "drizzle-orm";
 import {
 	check,
-	date,
-	decimal,
 	integer,
-	pgEnum,
-	pgTable,
+	numeric,
+	sqliteTable,
 	text,
-	timestamp,
 	uniqueIndex,
-	uuid,
-	varchar,
-} from "drizzle-orm/pg-core";
+} from "drizzle-orm/sqlite-core";
 import { uuidv7 } from "uuidv7";
 
-export const genderEnum = pgEnum("gender", ["MALE", "FEMALE"]);
-
-export const discountTypeEnum = pgEnum("discount_type", [
-	"FIXED",
-	"PERCENTAGE",
-]);
-
-export const transactionStatusEnum = pgEnum("transaction_status", [
-	"PENDING",
-	"PAID",
-	"CANCELLED",
-]);
-
-export const users = pgTable("users", {
-	id: uuid("id")
+const id = () =>
+	text("id")
 		.primaryKey()
-		.$defaultFn(() => uuidv7()),
-	name: varchar("name", { length: 255 }).notNull(),
-	email: varchar("email", { length: 255 }).notNull().unique(),
-	passwordHash: varchar("password_hash", { length: 255 }).notNull(),
-	gender: genderEnum("gender").notNull(),
-	phoneNumber: varchar("phone_number", { length: 30 }).notNull(),
+		.$defaultFn(() => uuidv7());
+const createdAt = () =>
+	integer("created_at", { mode: "timestamp_ms" })
+		.default(sql`(unixepoch() * 1000)`)
+		.notNull();
+const updatedAt = () =>
+	integer("updated_at", { mode: "timestamp_ms" })
+		.default(sql`(unixepoch() * 1000)`)
+		.$onUpdate(() => new Date())
+		.notNull();
+
+export const users = sqliteTable("users", {
+	id: id(),
+	name: text("name", { length: 255 }).notNull(),
+	email: text("email", { length: 255 }).notNull().unique(),
+	passwordHash: text("password_hash", { length: 255 }).notNull(),
+	gender: text("gender", { enum: ["MALE", "FEMALE"] }).notNull(),
+	phoneNumber: text("phone_number", { length: 30 }).notNull(),
 	address: text("address").notNull(),
-	profilePicture: varchar("profile_picture", { length: 500 }),
-	createdAt: timestamp("created_at", { withTimezone: true })
-		.defaultNow()
-		.notNull(),
-	updatedAt: timestamp("updated_at", { withTimezone: true })
-		.defaultNow()
-		.$onUpdate(() => new Date())
-		.notNull(),
+	profilePicture: text("profile_picture", { length: 500 }),
+	createdAt: createdAt(),
+	updatedAt: updatedAt(),
 });
 
-export const bookCategories = pgTable("book_categories", {
-	id: uuid("id")
-		.primaryKey()
-		.$defaultFn(() => uuidv7()),
-	name: varchar("name", { length: 100 }).notNull().unique(),
-	createdAt: timestamp("created_at", { withTimezone: true })
-		.defaultNow()
-		.notNull(),
-	updatedAt: timestamp("updated_at", { withTimezone: true })
-		.defaultNow()
-		.$onUpdate(() => new Date())
-		.notNull(),
+export const bookCategories = sqliteTable("book_categories", {
+	id: id(),
+	name: text("name", { length: 100 }).notNull().unique(),
+	createdAt: createdAt(),
+	updatedAt: updatedAt(),
 });
 
-export const books = pgTable(
+export const books = sqliteTable(
 	"books",
 	{
-		id: uuid("id")
-			.primaryKey()
-			.$defaultFn(() => uuidv7()),
-		isbn: varchar("isbn", { length: 20 }).notNull().unique(),
-		title: varchar("title", { length: 255 }).notNull(),
+		id: id(),
+		isbn: text("isbn", { length: 20 }).notNull().unique(),
+		title: text("title", { length: 255 }).notNull(),
 		description: text("description").notNull(),
-		author: varchar("author", { length: 255 }).notNull(),
-		publisher: varchar("publisher", { length: 255 }).notNull(),
-		publishDate: date("publish_date").notNull(),
-		language: varchar("language", { length: 50 }).notNull(),
+		author: text("author", { length: 255 }).notNull(),
+		publisher: text("publisher", { length: 255 }).notNull(),
+		publishDate: text("publish_date").notNull(),
+		language: text("language", { length: 50 }).notNull(),
 		pages: integer("pages").notNull(),
-		cover: varchar("cover", { length: 500 }).notNull(),
-		categoryId: uuid("category_id").references(() => bookCategories.id, {
+		cover: text("cover", { length: 500 }).notNull(),
+		categoryId: text("category_id").references(() => bookCategories.id, {
 			onDelete: "set null",
 		}),
-		price: decimal("price", { precision: 10, scale: 2 }).notNull(),
-		discount: decimal("discount", { precision: 10, scale: 2 })
-			.default("0")
-			.notNull(),
+		price: numeric("price").notNull(),
+		discount: numeric("discount").default("0").notNull(),
 		stock: integer("stock").default(0).notNull(),
-		createdAt: timestamp("created_at", { withTimezone: true })
-			.defaultNow()
-			.notNull(),
-		updatedAt: timestamp("updated_at", { withTimezone: true })
-			.defaultNow()
-			.$onUpdate(() => new Date())
-			.notNull(),
+		createdAt: createdAt(),
+		updatedAt: updatedAt(),
 	},
 	(table) => [
 		check("books_discount_check", sql`${table.discount} >= 0`),
@@ -100,49 +73,38 @@ export const books = pgTable(
 	],
 );
 
-export const bookmarks = pgTable(
+export const bookmarks = sqliteTable(
 	"bookmarks",
 	{
-		id: uuid("id")
-			.primaryKey()
-			.$defaultFn(() => uuidv7()),
-		userId: uuid("user_id")
+		id: id(),
+		userId: text("user_id")
 			.references(() => users.id, { onDelete: "cascade" })
 			.notNull(),
-		bookId: uuid("book_id")
+		bookId: text("book_id")
 			.references(() => books.id, { onDelete: "cascade" })
 			.notNull(),
-		createdAt: timestamp("created_at", { withTimezone: true })
-			.defaultNow()
-			.notNull(),
+		createdAt: createdAt(),
 	},
 	(table) => [
 		uniqueIndex("bookmarks_user_book_unique").on(table.userId, table.bookId),
 	],
 );
 
-export const reviews = pgTable(
+export const reviews = sqliteTable(
 	"reviews",
 	{
-		id: uuid("id")
-			.primaryKey()
-			.$defaultFn(() => uuidv7()),
-		userId: uuid("user_id")
+		id: id(),
+		userId: text("user_id")
 			.references(() => users.id, { onDelete: "cascade" })
 			.notNull(),
-		bookId: uuid("book_id")
+		bookId: text("book_id")
 			.references(() => books.id, { onDelete: "cascade" })
 			.notNull(),
 		rating: integer("rating").notNull(),
 		description: text("description").notNull(),
 		likeCount: integer("like_count").default(0).notNull(),
-		createdAt: timestamp("created_at", { withTimezone: true })
-			.defaultNow()
-			.notNull(),
-		updatedAt: timestamp("updated_at", { withTimezone: true })
-			.defaultNow()
-			.$onUpdate(() => new Date())
-			.notNull(),
+		createdAt: createdAt(),
+		updatedAt: updatedAt(),
 	},
 	(table) => [
 		check("reviews_rating_check", sql`${table.rating} BETWEEN 1 AND 5`),
@@ -150,26 +112,19 @@ export const reviews = pgTable(
 	],
 );
 
-export const carts = pgTable(
+export const carts = sqliteTable(
 	"carts",
 	{
-		id: uuid("id")
-			.primaryKey()
-			.$defaultFn(() => uuidv7()),
-		userId: uuid("user_id")
+		id: id(),
+		userId: text("user_id")
 			.references(() => users.id, { onDelete: "cascade" })
 			.notNull(),
-		bookId: uuid("book_id")
+		bookId: text("book_id")
 			.references(() => books.id, { onDelete: "cascade" })
 			.notNull(),
 		quantity: integer("quantity").default(1).notNull(),
-		createdAt: timestamp("created_at", { withTimezone: true })
-			.defaultNow()
-			.notNull(),
-		updatedAt: timestamp("updated_at", { withTimezone: true })
-			.defaultNow()
-			.$onUpdate(() => new Date())
-			.notNull(),
+		createdAt: createdAt(),
+		updatedAt: updatedAt(),
 	},
 	(table) => [
 		check("carts_quantity_check", sql`${table.quantity} > 0`),
@@ -177,71 +132,41 @@ export const carts = pgTable(
 	],
 );
 
-export const paymentMethods = pgTable("payment_methods", {
-	id: uuid("id")
-		.primaryKey()
-		.$defaultFn(() => uuidv7()),
-	code: varchar("code", { length: 50 }).notNull().unique(),
-	name: varchar("name", { length: 100 }).notNull(),
-	createdAt: timestamp("created_at", { withTimezone: true })
-		.defaultNow()
-		.notNull(),
-	updatedAt: timestamp("updated_at", { withTimezone: true })
-		.defaultNow()
-		.$onUpdate(() => new Date())
-		.notNull(),
+export const paymentMethods = sqliteTable("payment_methods", {
+	id: id(),
+	code: text("code", { length: 50 }).notNull().unique(),
+	name: text("name", { length: 100 }).notNull(),
+	createdAt: createdAt(),
+	updatedAt: updatedAt(),
 });
 
-export const voucherTypes = pgTable("voucher_types", {
-	id: uuid("id")
-		.primaryKey()
-		.$defaultFn(() => uuidv7()),
-	name: varchar("name", { length: 100 }).notNull().unique(),
-	createdAt: timestamp("created_at", { withTimezone: true })
-		.defaultNow()
-		.notNull(),
-	updatedAt: timestamp("updated_at", { withTimezone: true })
-		.defaultNow()
-		.$onUpdate(() => new Date())
-		.notNull(),
+export const voucherTypes = sqliteTable("voucher_types", {
+	id: id(),
+	name: text("name", { length: 100 }).notNull().unique(),
+	createdAt: createdAt(),
+	updatedAt: updatedAt(),
 });
 
-export const vouchers = pgTable(
+export const vouchers = sqliteTable(
 	"vouchers",
 	{
-		id: uuid("id")
-			.primaryKey()
-			.$defaultFn(() => uuidv7()),
-		code: varchar("code", { length: 50 }).notNull().unique(),
-		title: varchar("title", { length: 255 }).notNull(),
+		id: id(),
+		code: text("code", { length: 50 }).notNull().unique(),
+		title: text("title", { length: 255 }).notNull(),
 		description: text("description").notNull(),
-		voucherTypeId: uuid("voucher_type_id").references(() => voucherTypes.id, {
+		voucherTypeId: text("voucher_type_id").references(() => voucherTypes.id, {
 			onDelete: "restrict",
 		}),
-		discountType: discountTypeEnum("discount_type").notNull(),
-		discountValue: decimal("discount_value", {
-			precision: 10,
-			scale: 2,
+		discountType: text("discount_type", {
+			enum: ["FIXED", "PERCENTAGE"],
 		}).notNull(),
-		maxDiscount: decimal("max_discount", {
-			precision: 10,
-			scale: 2,
-		}),
-		minTransaction: decimal("min_transaction", {
-			precision: 10,
-			scale: 2,
-		})
-			.default("0")
-			.notNull(),
-		startDate: timestamp("start_date", { withTimezone: true }).notNull(),
-		endDate: timestamp("end_date", { withTimezone: true }).notNull(),
-		createdAt: timestamp("created_at", { withTimezone: true })
-			.defaultNow()
-			.notNull(),
-		updatedAt: timestamp("updated_at", { withTimezone: true })
-			.defaultNow()
-			.$onUpdate(() => new Date())
-			.notNull(),
+		discountValue: numeric("discount_value").notNull(),
+		maxDiscount: numeric("max_discount"),
+		minTransaction: numeric("min_transaction").default("0").notNull(),
+		startDate: integer("start_date", { mode: "timestamp_ms" }).notNull(),
+		endDate: integer("end_date", { mode: "timestamp_ms" }).notNull(),
+		createdAt: createdAt(),
+		updatedAt: updatedAt(),
 	},
 	(table) => [
 		check("vouchers_discount_value_check", sql`${table.discountValue} > 0`),
@@ -254,48 +179,32 @@ export const vouchers = pgTable(
 	],
 );
 
-export const transactionHistories = pgTable(
+export const transactionHistories = sqliteTable(
 	"transaction_histories",
 	{
-		id: uuid("id")
-			.primaryKey()
-			.$defaultFn(() => uuidv7()),
-		code: varchar("code", { length: 50 }).notNull().unique(),
-		userId: uuid("user_id")
+		id: id(),
+		code: text("code", { length: 50 }).notNull().unique(),
+		userId: text("user_id")
 			.references(() => users.id, { onDelete: "restrict" })
 			.notNull(),
-		paymentMethodId: uuid("payment_method_id")
+		paymentMethodId: text("payment_method_id")
 			.references(() => paymentMethods.id, { onDelete: "restrict" })
 			.notNull(),
-		voucherId: uuid("voucher_id").references(() => vouchers.id, {
+		voucherId: text("voucher_id").references(() => vouchers.id, {
 			onDelete: "set null",
 		}),
-		userName: varchar("user_name", { length: 255 }).notNull(),
-		phoneNumber: varchar("phone_number", { length: 30 }).notNull(),
+		userName: text("user_name", { length: 255 }).notNull(),
+		phoneNumber: text("phone_number", { length: 30 }).notNull(),
 		address: text("address").notNull(),
-		subtotal: decimal("subtotal", {
-			precision: 10,
-			scale: 2,
-		}).notNull(),
-		totalDiscount: decimal("total_discount", {
-			precision: 10,
-			scale: 2,
-		})
-			.default("0")
+		subtotal: numeric("subtotal").notNull(),
+		totalDiscount: numeric("total_discount").default("0").notNull(),
+		totalAmount: numeric("total_amount").notNull(),
+		status: text("status", { enum: ["PENDING", "PAID", "CANCELLED"] })
+			.default("PENDING")
 			.notNull(),
-		totalAmount: decimal("total_amount", {
-			precision: 10,
-			scale: 2,
-		}).notNull(),
-		status: transactionStatusEnum("status").default("PENDING").notNull(),
-		createdAt: timestamp("created_at", { withTimezone: true })
-			.defaultNow()
-			.notNull(),
-		updatedAt: timestamp("updated_at", { withTimezone: true })
-			.defaultNow()
-			.$onUpdate(() => new Date())
-			.notNull(),
-		paidAt: timestamp("paid_at", { withTimezone: true }),
+		createdAt: createdAt(),
+		updatedAt: updatedAt(),
+		paidAt: integer("paid_at", { mode: "timestamp_ms" }),
 	},
 	(table) => [
 		check("transaction_histories_subtotal_check", sql`${table.subtotal} > 0`),
@@ -310,34 +219,22 @@ export const transactionHistories = pgTable(
 	],
 );
 
-export const transactionDetails = pgTable(
+export const transactionDetails = sqliteTable(
 	"transaction_details",
 	{
-		id: uuid("id")
-			.primaryKey()
-			.$defaultFn(() => uuidv7()),
-		transactionHistoryId: uuid("transaction_history_id")
+		id: id(),
+		transactionHistoryId: text("transaction_history_id")
 			.references(() => transactionHistories.id, { onDelete: "cascade" })
 			.notNull(),
-		bookId: uuid("book_id").references(() => books.id, {
+		bookId: text("book_id").references(() => books.id, {
 			onDelete: "set null",
 		}),
-		bookIsbn: varchar("book_isbn", { length: 20 }).notNull(),
-		bookTitle: varchar("book_title", { length: 255 }).notNull(),
-		price: decimal("price", {
-			precision: 10,
-			scale: 2,
-		}).notNull(),
-		discount: decimal("discount", {
-			precision: 10,
-			scale: 2,
-		})
-			.default("0")
-			.notNull(),
+		bookIsbn: text("book_isbn", { length: 20 }).notNull(),
+		bookTitle: text("book_title", { length: 255 }).notNull(),
+		price: numeric("price").notNull(),
+		discount: numeric("discount").default("0").notNull(),
 		quantity: integer("quantity").notNull(),
-		createdAt: timestamp("created_at", { withTimezone: true })
-			.defaultNow()
-			.notNull(),
+		createdAt: createdAt(),
 	},
 	(table) => [
 		check("transaction_details_quantity_check", sql`${table.quantity} > 0`),
