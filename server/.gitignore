@@ -32,6 +32,11 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 .vscode
 .idea
 
+# sqlite
+data/*.db
+data/*.db-shm
+data/*.db-wal
+
 # temp
 tmp
 temp

@@ -1,14 +1,14 @@
-import { defineConfig } from "drizzle-kit";
 import { config } from "dotenv";
+import { defineConfig } from "drizzle-kit";
 
 config();
 
 export default defineConfig({
 	out: "./src/drizzle/migrations",
 	schema: "./src/db/schema.ts",
-	dialect: "postgresql",
+	dialect: "sqlite",
 	dbCredentials: {
-		url: process.env.DATABASE_URL!,
+		url: process.env.DATABASE_PATH!,
 	},
 	verbose: true,
 	strict: true,
